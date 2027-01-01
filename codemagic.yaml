@@ -1,0 +1,27 @@
+workflows:
+  lockin:
+    name: LOCK IN
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      
+name: Project
+      script: |
+        npx --yes create-expo-app@latest lockin --template blank --no-install
+        cp App.js lockin/App.js
+        cd lockin
+        npm install
+        npx expo install expo-notifications @react-native-async-storage/async-storage @react-native-community/datetimepicker
+        node -e "const f=require('./app.json');f.expo.name='LockIn';f.expo.ios={...f.expo.ios,bundleIdentifier:'com.personal.lockin',infoPlist:{CFBundleDisplayName:'LOCK IN'}};require('fs').writeFileSync('app.json',JSON.stringify(f))"
+        npx expo prebuild -p ios
+name: Build ipa
+    script: |
+      cd lockin/ios
+      xcodebuild -workspace LockIn.xcworkspace -scheme LockIn -configuration Release -sdk iphoneos -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
+      mkdir Payload
+      cp -R out/Build/Products/Release-iphoneos/LockIn.app Payload/
+      zip -qr ../../LockIn.ipa Payload
+artifacts:
+LockIn.ipa
